@@ -1,13 +1,13 @@
 [submodule ".config/nvim"]
     path = .config/nvim
-    url = https://github.com/Rentib/nvim
+    url = https://github.com/rentib/nvim
 
-[submodule ".local/src/dwl"]
-    path = .local/src/dwl
-    url = https://codeberg.com/Rentib/dwl
-[submodule ".local/src/mew"]
-    path = .local/src/mew
-    url = https://codeberg.org/Rentib/mew
+[submodule ".local/src/wayland/dwl"]
+    path = .local/src/wayland/dwl
+    url = https://codeberg.com/rentib/dwl
+[submodule ".local/src/wayland/mew"]
+    path = .local/src/wayland/mew
+    url = https://codeberg.org/rentib/mew
 [submodule ".local/src/slstatus"]
     path = .local/src/slstatus
-    url = https://github.com/Rentib/slstatus
+    url = https://github.com/rentib/slstatus
