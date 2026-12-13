@@ -28,14 +28,7 @@ set_gtk() {
     gsettings set org.gnome.desktop.interface cursor-theme "cursors-$THEME-$MODE"
     gsettings set org.gnome.desktop.interface cursor-size "32"
     gsettings set org.gnome.desktop.interface color-scheme prefer-$MODE
-    # riverctl xcursor-theme "cursors-$THEME-$MODE" 32
 }
-
-# set_Xresources() {
-#     dir="$XDG_CONFIG_HOME/X11"
-#     ln -sf "$dir/themes/$THEME-$MODE" "$dir/themes/theme"
-#     xrdb "$dir"/Xresources
-# }
 
 set_zathura() {
     dir="$XDG_CONFIG_HOME/zathura"
@@ -48,13 +41,9 @@ set_btop() {
 }
 
 set_term() {
-    # st
-    pidof -q st && pidof st | xargs kill -s USR1
-
-    # foot
     case "$MODE" in
-    "dark")  pkill -USR1 -f 'foot --server' ;;
-    "light") pkill -USR2 -f 'foot --server' ;;
+    "dark")  pkill -USR1 -x foot ;;
+    "light") pkill -USR2 -x foot ;;
     esac
     dir="$XDG_CONFIG_HOME/foot"
     ln -sf "$dir/themes/$THEME-$MODE.ini" "$dir/themes/theme.ini"
@@ -78,10 +67,6 @@ set_chromium() {
     esac
 }
 
-set_dam() {
-    pidof -q dam && pidof dam | xargs kill -s USR2
-}
-
 set_dwl() {
     dir="$XDG_CONFIG_HOME/dwl"
     ln -sf "$dir/$THEME-$MODE" "$dir/config"
@@ -96,7 +81,7 @@ set_mew() {
 set_tmux() {
     dir="$XDG_CONFIG_HOME/tmux"
     ln -sf "$dir/themes/$THEME-$MODE.tmux" "$dir/themes/theme.tmux"
-    tmux source-file "$dir/tmux.conf"
+    tmux ls >/dev/null 2>&1 && tmux source-file "$dir/tmux.conf"
 }
 
 set_dunst() {
@@ -110,7 +95,6 @@ get_theme
 while true; do
     case "$1" in
     -h | --help)
-        shift
         cat <<-_EOF
   Usage: theme [options]
     -d, --dark              Set dark mode
@@ -119,7 +103,7 @@ while true; do
     -t, --toggle            Toggle between light and dark mode
 	_EOF
         exit 0
-        ;; # TODO: print help message
+        ;;
     -l | --light)
         shift
         MODE="light"
@@ -140,18 +124,18 @@ while true; do
     esac
 done
 
-set_gtk &
+set_gtk
 set_zathura &
 set_btop &
 set_term &
 setbg &
 set_bat &
 set_chromium &
-set_dam &
 set_dwl &
 set_mew &
 set_tmux &
 set_dunst
+wait
 
 notify-send \
     -t 1000 \
