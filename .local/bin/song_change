@@ -1,12 +1,20 @@
 #!/bin/sh
 
-MUSIC_DIR="$HOME/music"
-PREVIEW_DIR="$XDG_CONFIG_HOME/ncmpcpp/previews"
+MUSIC_DIR="${XDG_MUSIC_DIR:-$HOME/music}"
+PREVIEW_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/song_change"
 
-[ -d "$PREVIEW_DIR" ] || mkdir -p "$PREVIEW_DIR"
+mkdir -p "$PREVIEW_DIR"
 
-cover="$(find "$(dirname "$MUSIC_DIR/$(mpc -f %file% current)")" -type f -iregex '.*\.\(jpg\|png\|jpeg\)' | head -n 1)"
-preview="$PREVIEW_DIR/$(mpc -f %album% current | iconv -f utf-8 -t ascii//TRANSLIT | sha1sum | cut -d ' ' -f 1).png"
+{
+    read -r file; read -r album; read -r artist; read -r title
+    read -r composer; read -r date; read -r genre; read -r pos
+} <<EOF
+$(mpc -f '%file%\n%album%\n%artist%\n%title%\n%composer%\n%date%\n%genre%\n%position%' current)
+EOF
+[ -n "$file" ] || exit
+
+cover="$(find "$(dirname "$MUSIC_DIR/$file")" -type f \( -name '*.[jJ][pP][gG]' -o -name '*.[jJ][pP][eE][gG]' -o -name '*.[pP][nN][gG]' \) | head -n 1)"
+preview="$PREVIEW_DIR/$(printf '%s\n' "$album" | cksum | cut -d ' ' -f 1).png"
 
 [ -e "$preview" ] || ffmpeg -y -i "$cover" -an -vf scale=128:128 "$preview" >/dev/null 2>&1
 
@@ -15,25 +23,23 @@ notify-send \
     -h string:x-dunst-stack-tag:notify_song_change \
     -i "$preview" \
     "Now Playing" \
-    "$(mpc -f %artist% current)\n<i>$(mpc -f %title% current)</i>"
+    "$artist\n<i>$title</i>"
 
 # radio - if current song is last in playlist, find something similar to it and add it to playlist
 
-[ -z "$(mpc current)" ] || [ "$(mpc playlist | wc -l)" -eq "$(mpc current -f %position%)" ] || exit
-
-# album_artist=$(mpc current -f %albumartist%)
-artist=$(mpc current -f %artist%)
-composer=$(mpc current -f %composer%)
-date=$(mpc current -f %date%)
-genre=$(mpc current -f %genre%)
+[ "$(($(mpc playlist | wc -l)))" -eq "$pos" ] || exit
 
 playlist=$(mpc playlist -f "%file%")
 
 songs=$({
-    mpc search artist "$artist"
-    mpc search composer "$composer"
-    mpc search date "$date"
-    mpc search genre "$genre"
-} | grep -vF "$playlist")
+    [ -z "$artist" ] || mpc search artist "$artist"
+    [ -z "$composer" ] || mpc search composer "$composer"
+    [ -z "$date" ] || mpc search date "$date"
+    [ -z "$genre" ] || mpc search genre "$genre"
+} | grep -vxF "$playlist")
 
-[ -z "$songs" ] || echo "$songs" | sort | uniq -c | awk 'max < $1 { max = $1; line = $0 } END { if (line) { gsub(/^[[:space:]]*[0-9]+[[:space:]]*/, "", line); print line } }' | mpc add
+[ -z "$songs" ] || printf '%s\n' "$songs" | sort | uniq -c | awk '{ n = $1; sub(/^ *[0-9]+ /, "") }
+    n > max { max = n; k = 0 }
+    n == max { top[k++] = $0 }
+    # skip first values: seeds of runs a second apart give similar first rand()
+    END { srand(); for (i = 0; i < 10; i++) rand(); if (k) print top[int(rand() * k)] }' | mpc add
