@@ -3,10 +3,10 @@ cmd open ${{
     case $(file -b --mime-type "$(readlink -f $f)") in
         application/pdf|application/postscript) setsid -f zathura $fx >/dev/null 2>&1 ;;
         text/*) $EDITOR $fx ;;
-        image/*) setsid -f swayimg $(ls "$PWD" | awk -v sel="$(basename "$f")" '$0 ~ sel {found=1}; found {print}; !found {before = before $0 "\n"}; END {printf "%s", before}') ;;
+        image/*) setsid -f swayimg $(ls "$PWD" | awk -v sel="$(basename "$f")" '$0 == sel {found=1}; found {print}; !found {before = before $0 "\n"}; END {printf "%s", before}') ;;
         audio/*) mpv --audio-display=no $f ;;
         video/*) setsid -f mpv $f -quiet >/dev/null 2>&1 ;;
-        application/pdf|application/vnd*|application/epub*) setsid -f zathura $fx >/dev/null 2>&1 ;;
+        application/vnd*|application/epub*) setsid -f zathura $fx >/dev/null 2>&1 ;;
         application/pgp-encrypted) $EDITOR $fx ;;
         application/x-gba-rom) mgba-qt $f ;;
         application/x-dosexec) wine $f ;;
@@ -15,10 +15,16 @@ cmd open ${{
 }}
 
 ${{ mkdir -p ~/.local/share/Trash }}
-cmd trash $IFS="`printf '\n\t'`"; mv $fx ~/.local/share/Trash
+cmd trash $mv --backup=numbered -- $fx ~/.local/share/Trash
 
-cmd mkdir $mkdir "$(echo $* | tr ' ' '\ ')"
-cmd touch $touch "$(echo $* | tr ' ' '\ ')"
+cmd mkdir $mkdir -p -- "$*"
+cmd touch $touch -- "$*"
+
+cmd fzf_jump ${{
+  res="$(fzf)" || exit 0
+  res="$(printf '%s' "$res" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+  lf -remote "send $id select \"$res\""
+}}
 
 cmd setwallpaper ${{
   setbg "$f"
@@ -26,7 +32,7 @@ cmd setwallpaper ${{
 
 # Settings
 set shell zsh
-set shellopts -eu
+set shellopts '-eu:--shwordsplit'
 set ignorecase true
 set ifs "\n"
 set drawbox true
@@ -45,7 +51,7 @@ map k up
 map H half-up
 map L half-down
 
-map gh cd 
+map gh cd ~
 map gd cd ~/misc
 map gD cd ~/dl
 map gc cd ~/.config
@@ -69,7 +75,7 @@ map A push r<c-e>
 
 map b setwallpaper
 
-map <c-f> $lf -remote "send $id select '$(fzf)'"
+map <c-f> fzf_jump
 map <c-l> clear
 map <enter> open
 map <c-r> reload
