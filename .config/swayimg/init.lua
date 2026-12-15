@@ -9,6 +9,9 @@ swayimg.text.color = 0xffcccccc       -- text color
 swayimg.text.background = 0x00000000  -- background color
 swayimg.text.shadow = 0x0d000000      -- shadow color
 
+-- Image list
+swayimg.imagelist.adjacent = true -- add adjacent files from same dir
+
 -- Gallery mode
 swayimg.gallery.border_color = 0x00000000     -- border color for selected thumbnail
 swayimg.gallery.unselected_color = 0x00000000 -- background color for unselected thumbnail
